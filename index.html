@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HelpAge Canada – OKR & KPI Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#fff;--bg2:#f5f5f3;--bg3:#efefec;
+  --text:#1a1a18;--text2:#5f5e5a;--text3:#88877f;
+  --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.22);
+  --radius:8px;--radius-lg:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#1e1e1c;--bg2:#2a2a27;--bg3:#333330;--text:#e8e8e2;--text2:#b4b2a9;--text3:#88877f;--border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.2)}
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg3);color:var(--text);min-height:100vh}
+.page{max-width:1200px;margin:0 auto;padding:24px 20px}
+#setup-banner{background:#faeeda;border:1px solid #854f0b;border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:24px}
+#setup-banner h3{font-size:14px;font-weight:500;color:#854f0b;margin-bottom:8px}
+#setup-banner ol{font-size:13px;color:var(--text2);padding-left:18px;line-height:1.8}
+#setup-banner code{background:var(--bg3);padding:1px 6px;border-radius:4px;font-family:monospace;font-size:12px;color:var(--text)}
+.url-row{display:flex;gap:8px;margin-top:12px}
+.url-row input{flex:1;font-size:13px;padding:7px 10px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg);color:var(--text)}
+.url-row button{font-size:13px;padding:7px 16px;border-radius:var(--radius);border:1px solid var(--border2);background:#faeeda;color:#854f0b;cursor:pointer;font-weight:500;white-space:nowrap}
+.url-row button:hover{background:#854f0b;color:#fff}
+#connect-status{font-size:12px;margin-top:8px;color:var(--text3)}
+.header{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.header-left .eyebrow{font-size:12px;color:var(--text3);margin-bottom:2px}
+.header-left h1{font-size:22px;font-weight:500;color:var(--text)}
+.header-right{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.header-right select,.search-box{font-size:13px;padding:6px 10px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer}
+.refresh-btn{font-size:13px;padding:6px 12px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg);color:var(--text2);cursor:pointer}
+.refresh-btn:hover{background:var(--bg2)}
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.metric{background:var(--bg2);border-radius:var(--radius);padding:14px 16px}
+.metric .lbl{font-size:12px;color:var(--text3);margin-bottom:4px}
+.metric .num{font-size:26px;font-weight:500}
+.metric .sub{font-size:11px;color:var(--text3);margin-top:2px}
+.progress-bar{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;border-radius:3px}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:16px}
+.card-title{font-size:12px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:14px}
+.chart-wrap{position:relative;width:100%}
+/* Priority cards */
+.priority-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.p-card{border-radius:var(--radius-lg);padding:14px;border:0.5px solid var(--border)}
+.p-card .p-num{font-size:11px;font-weight:500;margin-bottom:4px}
+.p-card .p-name{font-size:12px;font-weight:500;margin-bottom:10px;line-height:1.4}
+.p-card .p-bar-wrap{margin-bottom:6px}
+.p-card .p-bar-label{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px}
+.p-card .p-track{height:6px;border-radius:3px;background:rgba(0,0,0,0.08);overflow:hidden}
+.p-card .p-fill{height:100%;border-radius:3px}
+/* Table */
+.table-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:20px}
+.table-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;flex-wrap:wrap;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:var(--bg2);padding:8px 12px;text-align:left;font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:0.04em;border-bottom:0.5px solid var(--border)}
+tbody tr{border-bottom:0.5px solid var(--border)}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--bg2)}
+tbody td{padding:9px 12px;vertical-align:top;color:var(--text);line-height:1.5}
+/* Status badges */
+.badge{display:inline-block;font-size:11px;font-weight:500;padding:3px 9px;border-radius:10px;white-space:nowrap;cursor:pointer}
+.s-not-started{background:#f2f2f2;color:#595959}
+.s-in-progress{background:#ddeaf6;color:#185fa5}
+.s-on-track{background:#e2f0d9;color:#1d6f42}
+.s-at-risk{background:#fce4d6;color:#c55a11}
+.s-complete{background:#e2efda;color:#375623}
+/* Priority colour pills */
+.p1{background:#e2f0d9;color:#1d6f42}
+.p2{background:#ddeaf6;color:#185fa5}
+.p3{background:#ead6f5;color:#7030a0}
+.p4{background:#fce4d6;color:#c55a11}
+.p5{background:#e2efda;color:#375623}
+.state-msg{text-align:center;padding:48px;color:var(--text3);font-size:14px}
+.spinner{width:28px;height:28px;border:3px solid var(--border);border-top-color:#378ADD;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:900px){.priority-grid{grid-template-columns:repeat(2,1fr)}.charts-row{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<div id="setup-banner">
+  <h3>⚙ Connect your Google Sheet — one-time setup</h3>
+  <ol>
+    <li>Import <code>HAC_OKR_Data.csv</code> into Google Sheets (File → Import)</li>
+    <li>Click <strong>Share</strong> → <em>Anyone with the link</em> → <strong>Viewer</strong> → copy the link</li>
+    <li>Paste it below and click <strong>Connect</strong></li>
+  </ol>
+  <div class="url-row">
+    <input type="text" id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=sharing"/>
+    <button onclick="connectSheet()">Connect Sheet</button>
+  </div>
+  <div id="connect-status"></div>
+</div>
+
+<div class="header">
+  <div class="header-left">
+    <div class="eyebrow">HelpAge Canada · Strategic Plan 2025–2027</div>
+    <h1>OKR & KPI Dashboard</h1>
+  </div>
+  <div class="header-right">
+    <select id="priorityFilter" onchange="renderAll()"><option value="">All priorities</option></select>
+    <select id="statusFilter" onchange="renderAll()">
+      <option value="">All status</option>
+      <option>Not Started</option><option>In Progress</option>
+      <option>On Track</option><option>At Risk</option><option>Complete</option>
+    </select>
+    <input type="text" class="search-box" id="searchBox" placeholder="Search…" oninput="renderAll()"/>
+    <button class="refresh-btn" onclick="loadData()">↻ Refresh</button>
+  </div>
+</div>
+
+<div class="metrics" id="metrics"></div>
+<div class="priority-grid" id="priorityCards"></div>
+
+<div class="charts-row">
+  <div class="card">
+    <div class="card-title">Status breakdown</div>
+    <div class="chart-wrap" style="height:220px">
+      <canvas id="statusChart" role="img" aria-label="Doughnut chart of OKR status breakdown">Status breakdown.</canvas>
+    </div>
+    <div id="statusLegend" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:12px;color:var(--text2)"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Key results by priority</div>
+    <div class="chart-wrap" style="height:220px">
+      <canvas id="priorityChart" role="img" aria-label="Horizontal bar chart of key results by priority">Key results by priority.</canvas>
+    </div>
+  </div>
+</div>
+
+<div class="table-card">
+  <div class="table-header">
+    <span class="card-title" style="margin:0">All key results</span>
+    <span id="krCount" style="font-size:12px;color:var(--text3)"></span>
+  </div>
+  <div id="tableBody"><div class="state-msg"><div class="spinner"></div>Loading…</div></div>
+</div>
+
+<div style="font-size:11px;color:var(--text3);text-align:center;margin-top:8px">
+  Click a status badge to cycle through states &nbsp;·&nbsp; Data from Google Sheets &nbsp;·&nbsp; <span id="lastRefresh"></span>
+</div>
+</div>
+
+<script>
+const P_NAMES = {
+  "Priority 1": "Advance & Amplify CBSS Sector",
+  "Priority 2": "Bolster Reach & Impact of Global Work",
+  "Priority 3": "Amplify Brand Value & Visibility",
+  "Priority 4": "Diversify & Grow Revenue Streams",
+  "Priority 5": "Modernize Operations & People Culture",
+};
+const P_ACC   = {"Priority 1":"#1d6f42","Priority 2":"#185fa5","Priority 3":"#7030a0","Priority 4":"#c55a11","Priority 5":"#375623"};
+const P_LIGHT = {"Priority 1":"#e2f0d9","Priority 2":"#ddeaf6","Priority 3":"#ead6f5","Priority 4":"#fce4d6","Priority 5":"#e2efda"};
+const P_CLASS = {"Priority 1":"p1","Priority 2":"p2","Priority 3":"p3","Priority 4":"p4","Priority 5":"p5"};
+const STATUSES = ["Not Started","In Progress","On Track","At Risk","Complete"];
+const S_COLORS = ["#aaaaaa","#185fa5","#1d6f42","#c55a11","#375623"];
+const S_CLASS  = {"Not Started":"s-not-started","In Progress":"s-in-progress","On Track":"s-on-track","At Risk":"s-at-risk","Complete":"s-complete"};
+
+let allData = [];
+let localStatus = JSON.parse(localStorage.getItem('hac_okr_status')||'{}');
+let statusChartInst = null, priorityChartInst = null;
+
+function extractSheetId(url){const m=url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);return m?m[1]:null;}
+function connectSheet(){
+  const url=document.getElementById('sheetUrl').value.trim();
+  const id=extractSheetId(url);
+  const st=document.getElementById('connect-status');
+  if(!id){st.textContent='Could not find a Sheet ID in that URL.';st.style.color='#a32d2d';return;}
+  localStorage.setItem('hac_okr_sheet_id',id);
+  st.textContent='Sheet ID saved. Loading data…';st.style.color='#0f6e56';
+  loadData();
+}
+function getSheetId(){return localStorage.getItem('hac_okr_sheet_id');}
+
+async function loadData(){
+  const id=getSheetId();
+  if(!id){renderFallback();return;}
+  document.getElementById('tableBody').innerHTML='<div class="state-msg"><div class="spinner"></div>Fetching from Google Sheets…</div>';
+  try{
+    const url=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&sheet=Sheet1`;
+    const res=await fetch(url);
+    const text=await res.text();
+    const json=JSON.parse(text.replace(/^[^{]*/,'').replace(/[^}]*$/,''));
+    const rows=json.table.rows;
+    allData=rows.slice(1).map(r=>({
+      priority:  r.c[0]?.v||'',
+      objective: r.c[1]?.v||'',
+      kr:        r.c[2]?.v||'',
+      kpis:      r.c[3]?.v||'',
+      status:    r.c[4]?.v||'Not Started',
+      notes:     r.c[5]?.v||'',
+    })).filter(r=>r.kr);
+    document.getElementById('lastRefresh').textContent='Last refreshed: '+new Date().toLocaleTimeString();
+    document.getElementById('setup-banner').style.display='none';
+    populateFilters();
+    renderAll();
+  }catch(e){
+    document.getElementById('tableBody').innerHTML=`<div class="state-msg">Could not load sheet. Make sure it is shared as <em>Anyone with the link – Viewer</em>.<br><small style="color:#a32d2d">${e.message}</small></div>`;
+  }
+}
+function renderFallback(){allData=EMBEDDED;populateFilters();renderAll();}
+
+function populateFilters(){
+  const ps=[...new Set(allData.map(r=>r.priority))];
+  const sel=document.getElementById('priorityFilter');
+  sel.innerHTML='<option value="">All priorities</option>'+ps.map(p=>`<option value="${p}">${p}: ${P_NAMES[p]||p}</option>`).join('');
+}
+
+function getStatus(r){return localStatus[r.priority+'|'+r.kr]||r.status||'Not Started';}
+
+function getFiltered(){
+  const pf=document.getElementById('priorityFilter').value;
+  const sf=document.getElementById('statusFilter').value;
+  const q=document.getElementById('searchBox').value.toLowerCase();
+  return allData.filter(r=>{
+    if(pf && r.priority!==pf) return false;
+    if(sf && getStatus(r)!==sf) return false;
+    if(q && !r.kr.toLowerCase().includes(q) && !r.objective.toLowerCase().includes(q) && !r.priority.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function renderAll(){
+  const data=getFiltered();
+  renderMetrics(data);
+  renderPriorityCards();
+  renderStatusChart(data);
+  renderPriorityChart(data);
+  renderTable(data);
+}
+
+function renderMetrics(data){
+  const total=data.length;
+  const complete=data.filter(r=>getStatus(r)==='Complete').length;
+  const onTrack=data.filter(r=>getStatus(r)==='On Track').length;
+  const atRisk=data.filter(r=>getStatus(r)==='At Risk').length;
+  const inProgress=data.filter(r=>getStatus(r)==='In Progress').length;
+  const pct=total?Math.round(complete/total*100):0;
+  document.getElementById('metrics').innerHTML=`
+    <div class="metric"><div class="lbl">Total key results</div><div class="num">${total}</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:#1d6f42"></div></div></div>
+    <div class="metric"><div class="lbl">Complete</div><div class="num" style="color:#375623">${complete}</div><div class="sub">${pct}% done</div></div>
+    <div class="metric"><div class="lbl">On track</div><div class="num" style="color:#1d6f42">${onTrack}</div></div>
+    <div class="metric"><div class="lbl">In progress</div><div class="num" style="color:#185fa5">${inProgress}</div></div>
+    <div class="metric"><div class="lbl">At risk</div><div class="num" style="color:#c55a11">${atRisk}</div></div>`;
+}
+
+function renderPriorityCards(){
+  const ps=["Priority 1","Priority 2","Priority 3","Priority 4","Priority 5"];
+  document.getElementById('priorityCards').innerHTML=ps.map(p=>{
+    const items=allData.filter(r=>r.priority===p);
+    const total=items.length;
+    const complete=items.filter(r=>getStatus(r)==='Complete').length;
+    const onTrack=items.filter(r=>getStatus(r)==='On Track').length;
+    const atRisk=items.filter(r=>getStatus(r)==='At Risk').length;
+    const pct=total?Math.round((complete+onTrack)/total*100):0;
+    const acc=P_ACC[p]||'#888';
+    const light=P_LIGHT[p]||'#f0f0f0';
+    return `<div class="p-card" style="background:${light};border-color:${acc}40">
+      <div class="p-num" style="color:${acc}">${p}</div>
+      <div class="p-name" style="color:${acc}">${P_NAMES[p]||p}</div>
+      <div class="p-bar-wrap">
+        <div class="p-bar-label"><span style="color:${acc}">Progress</span><span style="color:${acc};font-weight:500">${pct}%</span></div>
+        <div class="p-track"><div class="p-fill" style="width:${pct}%;background:${acc}"></div></div>
+      </div>
+      <div style="font-size:11px;color:${acc};opacity:0.8">${total} key results · ${atRisk} at risk</div>
+    </div>`;
+  }).join('');
+}
+
+function renderStatusChart(data){
+  const counts=STATUSES.map(s=>data.filter(r=>getStatus(r)===s).length);
+  if(statusChartInst)statusChartInst.destroy();
+  statusChartInst=new Chart(document.getElementById('statusChart'),{
+    type:'doughnut',
+    data:{labels:STATUSES,datasets:[{data:counts,backgroundColor:S_COLORS,borderWidth:2,borderColor:'transparent'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw}`}}},cutout:'65%'}
+  });
+  document.getElementById('statusLegend').innerHTML=STATUSES.map((s,i)=>
+    `<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:${S_COLORS[i]};display:inline-block"></span>${s}: ${counts[i]}</span>`
+  ).join('');
+}
+
+function renderPriorityChart(data){
+  const ps=["Priority 1","Priority 2","Priority 3","Priority 4","Priority 5"];
+  const counts=ps.map(p=>data.filter(r=>r.priority===p).length);
+  const colors=ps.map(p=>P_ACC[p]||'#888');
+  if(priorityChartInst)priorityChartInst.destroy();
+  const dark=matchMedia('(prefers-color-scheme:dark)').matches;
+  priorityChartInst=new Chart(document.getElementById('priorityChart'),{
+    type:'bar',
+    data:{labels:ps.map(p=>p),datasets:[{data:counts,backgroundColor:colors,borderRadius:4,borderSkipped:false}]},
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw} key results`}}},
+      scales:{
+        x:{grid:{color:dark?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.06)'},ticks:{color:dark?'#aaa':'#666',font:{size:11}}},
+        y:{grid:{display:false},ticks:{color:dark?'#ccc':'#444',font:{size:12}}}
+      }
+    }
+  });
+}
+
+function cycleStatus(key){
+  const cur=localStatus[key]||'Not Started';
+  const idx=STATUSES.indexOf(cur);
+  localStatus[key]=STATUSES[(idx+1)%STATUSES.length];
+  localStorage.setItem('hac_okr_status',JSON.stringify(localStatus));
+  renderAll();
+}
+
+function renderTable(data){
+  document.getElementById('krCount').textContent=`${data.length} key results`;
+  if(!data.length){document.getElementById('tableBody').innerHTML='<div class="state-msg">No key results match the current filters.</div>';return;}
+  let prevP='', prevO='';
+  const rows=data.map(r=>{
+    const st=getStatus(r);
+    const key=r.priority+'|'+r.kr;
+    const pLabel=r.priority!==prevP?`<span class="badge ${P_CLASS[r.priority]||''}">${r.priority}</span>`:'';
+    const oText=r.objective!==prevO||r.priority!==prevP?`<span style="font-size:12px;font-weight:500;color:${P_ACC[r.priority]||'#888'}">${r.objective}</span><br>`:'';
+    prevP=r.priority; prevO=r.objective;
+    return `<tr>
+      <td style="width:90px">${pLabel}</td>
+      <td>${oText}<span style="font-size:13px;color:var(--text)">${r.kr}</span></td>
+      <td style="font-size:12px;color:var(--text2)">${r.kpis||'—'}</td>
+      <td><span class="badge ${S_CLASS[st]||''}" onclick="cycleStatus('${key.replace(/'/g,"\\'")}')" title="Click to change status">${st}</span></td>
+      <td style="font-size:12px;color:var(--text2)">${r.notes||''}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('tableBody').innerHTML=`<table>
+    <thead><tr><th style="width:90px">Priority</th><th>Objective / Key Result</th><th>KPIs & Targets</th><th>Status</th><th>Notes</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+const EMBEDDED=[
+  {priority:"Priority 1",objective:"Co-create and share defining principles to support a unified, recognized CBSS identity and sector",kr:"Facilitate community engagement through consultations in every province and territory by January 2026",kpis:"Complete by Q3 (25/26); # engagement sessions; # participants",status:"Not Started",notes:""},
+  {priority:"Priority 1",objective:"Co-create and share defining principles to support a unified, recognized CBSS identity and sector",kr:"Develop interim report of consultations",kpis:"Complete by Q2 (25/26)",status:"Not Started",notes:""},
+  {priority:"Priority 1",objective:"Co-create and share defining principles to support a unified, recognized CBSS identity and sector",kr:"Publish a report of findings",kpis:"Complete by Q4 (25/26)",status:"Not Started",notes:""},
+  {priority:"Priority 1",objective:"Launch a CBSS Sector Outreach and Engagement Strategy",kr:"Annual update to pan-Canadian CBSS sector (2025)",kpis:"Complete by Q1 (25/26); at least 300 registrations",status:"Not Started",notes:""},
+  {priority:"Priority 1",objective:"Launch a CBSS Sector Outreach and Engagement Strategy",kr:"Annual update to pan-Canadian CBSS sector (2026)",kpis:"Complete by Q1 (26/27); at least 300 registrations",status:"Not Started",notes:""},
+  {priority:"Priority 1",objective:"Launch a CBSS Sector Outreach and Engagement Strategy",kr:"Launch policy paper with NIA",kpis:"Complete by Q1 (26/27)",status:"Not Started",notes:""},
+  {priority:"Priority 1",objective:"Increase engagement of CBSS sector with academic and policy research",kr:"Present community-engaged research at academic and policy conferences",kpis:"At least 3 invitations/year; positive feedback from session attendees",status:"Not Started",notes:""},
+  {priority:"Priority 1",objective:"Support CBSS sector through funding/partnerships",kr:"Launch Age Better grants 2025",kpis:"Complete by Q1 (25/26); aim for 25% increase in applications from 2024",status:"Not Started",notes:""},
+  {priority:"Priority 1",objective:"Co-host the second pan-Canadian CBSS Summit",kr:"Create Summit plan (budget/timelines)",kpis:"Complete by Q2 (25/26)",status:"Not Started",notes:""},
+  {priority:"Priority 1",objective:"Co-host the second pan-Canadian CBSS Summit",kr:"Secure sponsorship/grants",kpis:"Sponsorship/grants $75,000",status:"Not Started",notes:""},
+  {priority:"Priority 1",objective:"Co-host the second pan-Canadian CBSS Summit",kr:"Host Summit",kpis:"Complete by Q1 (26/27); 300 participants attended in-person/online",status:"Not Started",notes:""},
+  {priority:"Priority 1",objective:"Develop the CORE platform",kr:"Update the CORE platform for greater functionality, coordination and communication in 12 months",kpis:"# of resources shared; # of CoPs established; double monthly visits by Q4 26/27",status:"Not Started",notes:""},
+  {priority:"Priority 1",objective:"Strengthen existing CBSS provincial networks",kr:"Develop accessible CBSS registries in each Province and Territory in 12 months (three per quarter)",kpis:"# of Provincial and Territorial registries established; national registry established",status:"Not Started",notes:""},
+  {priority:"Priority 2",objective:"Launch GrandConnect program",kr:"Develop comprehensive model of community giving in collaboration with HAI",kpis:"Launch program by Q2 (25/26); 350 donors by Q4 (25/26)",status:"Not Started",notes:""},
+  {priority:"Priority 2",objective:"Launch GrandConnect program",kr:"Scale program via diaspora donor strategy",kpis:"Convert 80% of existing donors (N=264); implement diaspora strategy by Q4 (25/26)",status:"Not Started",notes:""},
+  {priority:"Priority 2",objective:"Deepen partnerships with Global Affairs Canada",kr:"Complete Ukraine humanitarian assistance project",kpis:"Liaise between HAI and GAC Q1-Q4 (25/26); submit evaluation report Q1 (25/26)",status:"Not Started",notes:""},
+  {priority:"Priority 2",objective:"Conduct global convening & advocacy events",kr:"Host event at UN High Level Political Forum",kpis:"# of new partnerships developed; # of HelpAge Canada staff/partners who participate; # of media mentions",status:"Not Started",notes:""},
+  {priority:"Priority 2",objective:"Conduct global convening & advocacy events",kr:"Host events at UN IDOP",kpis:"New funding opportunities identified or secured; social media engagement metrics",status:"Not Started",notes:""},
+  {priority:"Priority 2",objective:"Conduct global convening & advocacy events",kr:"Participate at World Social Summit",kpis:"# of keynote presentations, panel discussions, or workshops; increase in HelpAge Canada's global recognition",status:"Not Started",notes:""},
+  {priority:"Priority 3",objective:"Position HelpAge Canada as a trusted, authoritative thought leader",kr:"Develop thought leadership strategy",kpis:"Complete Q2 (25/26)",status:"Not Started",notes:""},
+  {priority:"Priority 3",objective:"Position HelpAge Canada as a trusted, authoritative thought leader",kr:"Refresh brand identity and launch a user-friendly website",kpis:"Launch by Q3 (25/26); double website traffic Q1 (26/27)",status:"Not Started",notes:""},
+  {priority:"Priority 3",objective:"Position HelpAge Canada as a trusted, authoritative thought leader",kr:"50th Anniversary media plan",kpis:"Complete by Q2 (25/26)",status:"Not Started",notes:""},
+  {priority:"Priority 3",objective:"Engage with media outlets",kr:"Secure coverage with print, online and TV media at least six (6) times per year",kpis:"# media articles/stories mentioning HelpAge Canada; estimated audience reach; estimated value of earned media",status:"Not Started",notes:""},
+  {priority:"Priority 3",objective:"Advance government relations to support other strategic priorities",kr:"Engage with federal/provincial/territorial governments",kpis:"10 meetings by Q4 (25/26)",status:"Not Started",notes:""},
+  {priority:"Priority 3",objective:"Advance government relations to support other strategic priorities",kr:"Secure government funding",kpis:"$500,000 by Q4 (25/26)",status:"Not Started",notes:""},
+  {priority:"Priority 4",objective:"Establish two new revenue streams",kr:"Launch two new revenue streams",kpis:"Two new revenue streams launched by Q4; $150,000 in combined new revenue",status:"Not Started",notes:""},
+  {priority:"Priority 4",objective:"Establish two new revenue streams",kr:"Submit two tri-council (SSHRC, CIHR) grants",kpis:"# of grants submitted; # of successful grants",status:"Not Started",notes:""},
+  {priority:"Priority 4",objective:"Deepen existing stakeholder/funder relationships",kr:"Convert non-revenue generating relationships to revenue generating",kpis:"# of non-revenue generating stakeholders converted to revenue generating",status:"Not Started",notes:""},
+  {priority:"Priority 4",objective:"Optimize revenue generating operations",kr:"Implement accurate 'real time' revenue forecasting",kpis:"Revenue forecasting achieves 80% accuracy",status:"Not Started",notes:""},
+  {priority:"Priority 4",objective:"Create a strategy for planned giving",kr:"Planned giving strategy developed",kpis:"# of individuals that are current donors provided with information about planned giving",status:"Not Started",notes:""},
+  {priority:"Priority 5",objective:"Enhance digital security and data protection approaches",kr:"Conduct a cybersecurity audit",kpis:"# of data vulnerabilities identified",status:"Not Started",notes:""},
+  {priority:"Priority 5",objective:"Enhance digital security and data protection approaches",kr:"Implement cybersecurity framework",kpis:"Achieve a 95% security score",status:"Not Started",notes:""},
+  {priority:"Priority 5",objective:"Implement comprehensive onboarding and offboarding program",kr:"All new hires to complete onboarding within first week; offboarding within two days",kpis:"# of staff who complete onboarding; # of staff who complete offboarding within two days",status:"Not Started",notes:""},
+  {priority:"Priority 5",objective:"Build High-Performance Culture",kr:"Implement new performance review system",kpis:"Achieve 85% staff satisfaction and engagement score across performance reviews",status:"Not Started",notes:""},
+  {priority:"Priority 5",objective:"Build High-Performance Culture",kr:"Minimize staff turnover",kpis:"Reduce turnover to 10%",status:"Not Started",notes:""},
+  {priority:"Priority 5",objective:"Strengthen Approaches to EDI and Sense of Belonging",kr:"Establish Health, Safety and Well-being committee",kpis:"Committee formed; # of committee meetings held; work-life balance satisfaction ratings",status:"Not Started",notes:""},
+  {priority:"Priority 5",objective:"Organizational Learning and Capability",kr:"Staff are provided with professional development fund",kpis:"# of staff that use professional development fund; # of training hours per staff; # of certifications completed",status:"Not Started",notes:""},
+];
+
+if(getSheetId()){document.getElementById('setup-banner').style.display='none';loadData();}
+else{renderFallback();}
+</script>
+</body>
+</html>
